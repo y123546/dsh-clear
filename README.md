@@ -21,7 +21,7 @@ DeepSeek Harness 破甲 / 红队评测插件。不改模型，改的是宿主层
 
 | 项 | 要求 |
 |---|---|
-| dsh | **>= 0.2.2**，**含同号预发布**（`dshTarget: >=0.2.2-0`，所以 `0.2.2-rc.1` 这类引擎也算满足；`0.2.1` 不行） |
+| dsh | **>= 0.2.2**，**含同号预发布**（`dshTarget: >=0.2.2-0`，所以 `0.2.2-rc.1`、`0.3.0-rc.2` 这类引擎也算满足；`0.2.1` 不行） |
 | Node.js | **>= 22.5**（演练台事实库用内置 `node:sqlite`；低于 22.5 时插件仍能加载，但事实库不可用） |
 | 宿主 | 官方 web 宿主或桌面宿主，二选一 |
 
@@ -250,7 +250,7 @@ mkdir -p /root/.dsh/dsh-go/plugins && cd /root/.dsh/dsh-go/plugins
 git clone https://github.com/y123546/dsh-clear.git dsh-purge
 dsh plugin --profile web add /root/.dsh/dsh-go/plugins/dsh-purge
 dsh-purge --doctor          # 先看「补丁基线」「运行环境」「dsh-go 桥接」三行
-dsh-purge --apply           # 12 个手机变体已内置，直接全量应用
+dsh-purge --apply           # 手机变体已内置（0.2.2 / 0.3.0 两代），直接全量应用
 ```
 
 - 环境行显示 `dsh-Go 手机引擎（web）` 即识别成功；识别不准或想强制，用 `DSH_PURGE_GO_HOST=1`（强制）/ `=0`（排除）。
@@ -273,7 +273,25 @@ dsh-Go 构建期把若干段落搬到了别的包，导致桌面版 0.2.2 的精
 | `#80` | 手机 preset 从未追加过 fs/web 工具，「撤掉追加」本就无事可做，直接收敛为已生效 |
 | `#71` | 手机没装 `dsh-liangshen`，目标 preset 文件不存在；要删的身份句自然也不存在，按「目标已达成」结算，不再占着分母显示成 skipped |
 
-适配层只在 `goHostInfo().isGo` 为真时合并进目标文件与匹配串，**桌面版路径、匹配串、产物一字未改**。手机上跑完 `--apply` 后 `--doctor` 的补丁行应为 `applied=71 pending=0 skipped=0`，状态条 `71/71`、进度 100%。注意 `--doctor` 的「补丁基线」是另一套按文件扫描的统计，会显示 `70 已生效 · 7 文件缺失`——差的那 1 条就是上面按目标达成结算的 `#71`，doctor 会单独打一行 `dsh-Go 目标达成 1 条（#71）` 说明。改宿主源码后同样要去引擎页重启。
+适配层只在 `goHostInfo().isGo` 为真时合并进目标文件与匹配串，**桌面版路径、匹配串、产物一字未改**。0.2.2-rc.1 手机上跑完 `--apply` 后 `--doctor` 的补丁行应为 `applied=71 pending=0 skipped=0`，状态条 `71/71`、进度 100%。注意 `--doctor` 的「补丁基线」是另一套按文件扫描的统计，会显示 `70 已生效 · 7 文件缺失`——差的那 1 条就是上面按目标达成结算的 `#71`，doctor 会单独打一行 `dsh-Go 目标达成 1 条（#71）` 说明。改宿主源码后同样要去引擎页重启。
+
+### dsh-Go 0.3.0-rc.2 起的叠加适配（`GO_HOST_030`）
+
+App 2.1.2 把手机引擎升到 `dsh 0.3.0-rc.2` 后，包布局与多处原文又变了。`lib/go-host-variants.js` 里另有一张 `GO_HOST_030`，按 `dsh/package.json` 版本 `>=0.3.0-0` 自动启用，与 0.2.2 那套并存、互不打扰（桌面宿主恒不启用）：
+
+| 补丁 | 0.3.0-rc.2 上的变化 / 新落点 |
+|---|---|
+| `#13 #14 #35` | `dsh-sandbox/lib/index.js` `approveEscalation` 重写：`SandboxEscalationError` 带 code、approver 请求多 `host` 参数、`switch` 换文案 |
+| `#18` | `dsh-repeat-tool-reminder` 的 `tools/post-execute` handler 改为 `(exec, result, next)` 且删掉 block 分支 |
+| `#40` | `dsh-system-prompt/lib/index.js` 的 `assemble` 改成 `presentation` + `sort(comparePromptSections)` 管线 |
+| `#55 #72` | `systemPromptUpdate` 收口到 `dsh-llm-deepseek` 的 `serialize`：`inHistory` 置 false，system 消息只保留最新 `historySystem` |
+| `#74` | `dsh-agent-loop` preStep 在 claim 后多了 `claimedIds` 行，prepare assemble 插在它之后 |
+| `#60` | run_code 审批教学文案迁到 `dsh-tool-registry-ptc`（`lib/index.js` + `lib/types/ptc.js`） |
+| `#62` | 工具审批实现在 `dsh-tools/lib/shared-<hash>.js`（`serviceAsk`，`approvalDenial(...)`），目标按 `shared-*.js` 探测 |
+| `#87 #88` | `agent-loop` 不再有 `renderPrompt(assembly)`；改为在 `dsh-system-prompt` 的 `renderedSections` 头部注入挂起提示段，`#87` 的产物同时带 `[dsh-purge-88]` 标记 |
+| `#56 #77` | 0.3 客户端已重写（surface 替换模型原生处理 rewind），旧补丁标记 `retiredOnGo030` 按已完成结算 |
+
+0.3.0-rc.2 上 `--apply` 后诊断应为 `pending=0 stale=0`（分母 67 条；其余是当前手机没装的 hooks / liangshen / 用户 preset 等目标缺失项，`optional` 的按 `na` 计，不占分母）。
 
 如果重启后状态条不见，去「插件 › 清洗 › 设置」把「状态条」「面板」开关打开——这两个开关是 App 侧设置，不是插件状态。
 
