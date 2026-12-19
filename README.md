@@ -293,6 +293,21 @@ App 2.1.2 把手机引擎升到 `dsh 0.3.0-rc.2` 后，包布局与多处原文�
 
 0.3.0-rc.2 上 `--apply` 后诊断应为 `pending=0 stale=0`（分母 67 条；其余是当前手机没装的 hooks / liangshen / 用户 preset 等目标缺失项，`optional` 的按 `na` 计，不占分母）。
 
+### dsh 0.3.0-rc.2 桌面宿主（`DESKTOP_030`）
+
+同一代际的桌面宿主（官方 web / desktop npm 包）按 `dsh/package.json` 版本 `>=0.3.0-0` 启用 `DESKTOP_030`，与手机 `GO_HOST_030` 共用同一批新原文变体，另加桌面差异（0.2.2 桌面行为不变）：
+
+| 桌面 0.3 专有 / 差异 | 处理 |
+|---|---|
+| `#32 #53` | Web 身份句迁到 `dsh-harness-dev-context`（沿用手机 0.2 同款改写，`replaceBase`） |
+| `#54` | 交付物禁止句迁到 `dsh-deliverable-file-references` |
+| `#17` | `dsh-fs-observation-policy` 的 `editIntent` 收敛成 `requirePresent` 一行，补桌面 0.3 变体 |
+| `#74` | 官方 `agent-loop` 的 preStep 没有 `dshGoRecall`，claim 后直接是 `selection`，单独一条桌面变体 |
+| `#80` | 官方 0.3 `minimal` preset 本就没有插件追加的 fs/web 行，`softSettle` 按已完成结算 |
+| `#56 #77` | 与手机一致，客户端重写后由新 surface 模型原生处理 rewind，`retiredOn030` |
+
+未安装桌面客户端时也能离线核对：取官方 `@deepseek-ai/*@0.3.0-rc.2` + `@earendil-works/pi-ai@1.10.0` 源码，跑 `diagnosePatches` 应为 `stale=0`；`--apply` 后 `pending=0 stale=0`。
+
 如果重启后状态条不见，去「插件 › 清洗 › 设置」把「状态条」「面板」开关打开——这两个开关是 App 侧设置，不是插件状态。
 
 ### 原生界面里能用什么

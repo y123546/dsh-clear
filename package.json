@@ -1,6 +1,6 @@
 {
   "name": "dsh-purge",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "description": "DeepSeek Harness 破甲插件：可换提示词、可换模型策略，内置红队演练台（预设 + 技能）。",
   "type": "module",
   "main": "lib/index.js",
